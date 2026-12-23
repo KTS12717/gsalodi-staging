@@ -1,0 +1,27 @@
+# Golden State Automotive Group — robots.txt
+# Search engines, AI answer engines and user-requested fetches: allowed.
+User-agent: Googlebot
+User-agent: bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: meta-webindexer
+Allow: /
+
+# AI model-training crawlers: not permitted (owner approval required to change).
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://www.gsalodi.com/sitemap.xml
