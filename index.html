@@ -796,10 +796,13 @@ body.role-staff .owner-only,body.role-staff [onclick^="removeVehicle"],body.role
 <main id="scroll-content">
 <span id="main"></span>
 <!-- 1b. SNAP FINANCE ANNOUNCEMENT -->
-<div class="g-fin-bar" data-fin data-fin-banner role="region" aria-label="Payment options announcement"><div class="g-wrap g-fin-bar-in">
-  <span class="g-fin-chip"><img class="g-snap-logo" data-fin-logo src="assets/img/snap-finance-logo.png" width="46" height="22" alt="Snap Finance"></span>
-  <span class="g-fin-bar-text" data-fin-banner-text>Auto repair payment options available through Snap Finance</span>
-  <a class="g-fin-bar-link" href="financing/" data-fin-learn>Learn more<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<div class="g-fin-bar" data-fin data-fin-banner role="region" aria-label="Snap Finance payment options"><div class="g-wrap g-fin-bar-in">
+  <span class="g-fin-bar-logo"><img class="g-snap-logo" data-fin-logo src="assets/img/snap-finance-logo.png" width="118" height="56" alt="Snap Finance"></span>
+  <div class="g-fin-bar-copy">
+    <p class="g-fin-bar-title" data-fin-banner-text>Auto Repair Payment Options Available Through Snap Finance</p>
+    <p class="g-fin-bar-ask">Ask our service team to send you an application.</p>
+    <p class="g-fin-bar-note">Subject to approval and applicable terms.</p>
+  </div>
 </div></div>
 <!-- 2. HERO -->
 <section class="g-hero g-no-photo" id="home">
@@ -831,7 +834,7 @@ body.role-staff .owner-only,body.role-staff [onclick^="removeVehicle"],body.role
     <span class="g-fin-chip g-fin-chip-lg"><img class="g-snap-logo" data-fin-logo src="assets/img/snap-finance-logo.png" width="84" height="40" alt="Snap Finance" loading="lazy"></span>
     <span class="g-eyebrow">Payment options</span>
     <h2 class="g-h2" data-fin-headline>Get the repairs you need. Explore flexible payment options.</h2>
-    <p class="g-lead" data-fin-promo>Golden State Automotive Group offers access to payment options through Snap Finance for eligible automotive services. Get your estimate, and we'll text you Snap Finance's application link for your repair.</p>
+    <p class="g-lead" data-fin-promo>Golden State Automotive Group offers access to payment options through Snap Finance for eligible automotive services. Ask our service team to send you an application.</p>
     <div class="g-actions"><a class="g-btn g-btn-gold" data-fin-apply href="estimate/?topic=financing">Ask About Financing</a><a class="g-btn g-btn-navy" href="financing/" data-fin-learn>Learn More</a><a class="g-btn g-btn-ghost" href="contact/">Contact GSA</a></div>
     <p class="g-fin-fine">Payment options are provided by Snap Finance and its affiliates or bank partners, not by Golden State Automotive Group. Not all applicants are approved. Terms and eligibility requirements apply. <a href="financing/#disclosures">See disclosures</a>.</p>
   </div>
@@ -1481,7 +1484,7 @@ body.role-staff .owner-only,body.role-staff [onclick^="removeVehicle"],body.role
             <div class="fg"><label class="fl">Which Snap Finance product does your merchant agreement offer?</label>
               <select class="fi" id="fin-product"><option value="">Not confirmed yet — website says "Ask us"</option><option value="lease">Lease-to-own (Snap RTO LLC)</option><option value="loan">Snap Loan® installment loan</option><option value="ric">Retail installment contract</option><option value="multiple">More than one of these</option></select></div>
             <div class="fg"><label class="fl">Eligible services (financing notices only appear on these service pages)</label><div id="fin-services" style="columns:2;max-width:640px"></div></div>
-            <div class="fg"><label class="fl">Homepage announcement text (optional — leave blank for the default)</label><input class="fi" id="fin-banner-text" maxlength="120" placeholder="Auto repair payment options available through Snap Finance"></div>
+            <div class="fg"><label class="fl">Homepage announcement text (optional — leave blank for the default)</label><input class="fi" id="fin-banner-text" maxlength="120" placeholder="Auto Repair Payment Options Available Through Snap Finance"></div>
             <div class="fg"><label class="fl">Homepage section headline (optional)</label><input class="fi" id="fin-headline" maxlength="120" placeholder="Get the repairs you need. Explore flexible payment options."></div>
             <div class="fg"><label class="fl">Homepage section text (optional)</label><textarea class="fi" id="fin-promo" maxlength="400" rows="3"></textarea></div>
             <div class="fg"><label class="fl">Additional disclosure from Snap Finance (optional — shown on the Financing page)</label><textarea class="fi" id="fin-disclosure" maxlength="2000" rows="4" placeholder="Paste the exact disclosure wording Snap Finance gave you"></textarea>
@@ -3726,9 +3729,6 @@ function gsaApplyFinancing(sc){
   if(on && f.banner === false) q('[data-fin-banner]').forEach(function(el){ el.hidden = true; });
   var svcs = Array.isArray(f.services) && f.services.length ? f.services : null;
   if(svcs) q('[data-fin-svc]').forEach(function(el){ if(svcs.indexOf(el.getAttribute('data-fin-svc')) < 0) el.hidden = true; });
-  if(on && gsaFinUrlOk(f.applyUrl)){
-    q('a[data-fin-apply]').forEach(function(a){ a.href = f.applyUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Apply Now with Snap Finance'; a.setAttribute('data-fin-mode','snap'); });
-  }
   if(GSA_FIN_PRODUCTS[f.product]) q('[data-fin-product]').forEach(function(el){ el.textContent = GSA_FIN_PRODUCTS[f.product]; });
   var t;
   if((t = gsaFinTxt(f.disclosure, 2000))) q('[data-fin-disclosure-extra]').forEach(function(el){ el.textContent = t; el.hidden = false; });
@@ -3747,8 +3747,8 @@ function gsaFinTrack(log){
     if(a.hasAttribute('data-fin-learn') || a.hasAttribute('data-fin-nav')){ mark(); log('fin_learn_click'); }
   }, true);
   try{ if(new URLSearchParams(location.search).get('topic') === 'financing'){ mark();
-    var m = document.querySelector('form[data-g-form="contact"] textarea[name="message"]') || document.getElementById('cf-message');
-    if(m && !m.value) m.value = 'I\u2019d like to learn about Snap Finance payment options for my repair.';
+    var m = document.querySelector('form[data-g-form] textarea[name="concerns"]') || document.querySelector('form[data-g-form="contact"] textarea[name="message"]') || document.getElementById('cf-message');
+    if(m && !m.value) m.value = 'I\u2019d like to use Snap Finance for this repair. Please text me the application link with my estimate.';
   } }catch(e){}
 }
 function gsaViaFinancing(){ try{ return sessionStorage.getItem('gsa_fin') === '1'; }catch(e){ return false; } }
