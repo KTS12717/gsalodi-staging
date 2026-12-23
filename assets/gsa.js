@@ -108,7 +108,7 @@ export function liveSpecials(list){
 export function specialCard(s, base){
   const exp = s.expires ? new Date(s.expires+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : '';
   return `<article class="g-special">
-    <div class="g-special-img">${s.photo?`<img src="${esc(s.photo)}" alt="${esc(s.title)}" loading="lazy">`:`<div class="g-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg></div>`}</div>
+    <div class="g-special-img">${s.photo?`<img src="${esc(s.photo)}" alt="${esc(s.title)}" loading="lazy">`:`<img src="${base||''}assets/img/services/gsa-${gsaSpecialPhoto(s)}-lodi.webp" alt="" loading="lazy" width="768" height="432">`}</div>
     <div class="g-special-body">
       ${exp?`<span class="g-special-exp">Offer ends ${esc(exp)}</span>`:''}
       <h3 class="g-h3" style="margin-top:6px">${esc(s.title)}</h3>
@@ -323,6 +323,7 @@ function initForm(form){
         status: kind==='appointment' ? 'requested' : 'new',
         source: SRC.source || 'Unknown', sourceHost: (SRC.host||'').slice(0,80), landingPage: (SRC.landing||'').slice(0,120),
         smsConsent: !!data.smsConsent,
+        viaFinancing: gsaViaFinancing(),
         smsConsentText: data.smsConsent ? SMS_CONSENT_TEXT : '',
         submittedAt: new Date().toISOString(),
         pageUrl: location.href.slice(0,300),
@@ -388,8 +389,65 @@ async function renderReviews(){
   document.head.appendChild(s);
 }
 
+// ---- Snap Finance (settings: Admin → Financing; stored in site/content.financing) ----
+var GSA_FIN_PRODUCTS = {
+  lease: 'Lease-to-own financing offered by Snap RTO LLC. This is a lease agreement, not a loan or credit; the cost of the lease can be more than the cash price.',
+  loan: 'Snap Loan® installment loans issued by Snap Finance\u2019s bank partner and serviced by Snap Finance.',
+  ric: 'Retail installment contracts serviced by Snap Finance.',
+  multiple: 'More than one Snap Finance option. Snap Finance shows you the options you qualify for when you apply.'
+};
+function gsaFinUrlOk(u, hostRe){
+  try{ var x = new URL(String(u||'')); return x.protocol==='https:' && (hostRe||/(^|\.)snapfinance\.com$/i).test(x.hostname); }catch(e){ return false; }
+}
+function gsaFinTxt(v, max){ v = String(v==null?'':v).trim(); return v ? v.slice(0, max||300) : ''; }
+function gsaApplyFinancing(sc){
+  var f = (sc && sc.financing) || {};
+  var on = f.enabled !== false;
+  var q = function(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  q('[data-fin]').forEach(function(el){ el.hidden = !on; });
+  q('[data-fin-nav]').forEach(function(el){ var li = el.closest('li'); if(li) li.hidden = !on; });
+  q('[data-fin-off]').forEach(function(el){ el.hidden = on; });
+  if(!on) q('a[data-fin-apply]').forEach(function(el){ el.hidden = true; });
+  if(on && f.banner === false) q('[data-fin-banner]').forEach(function(el){ el.hidden = true; });
+  var svcs = Array.isArray(f.services) && f.services.length ? f.services : null;
+  if(svcs) q('[data-fin-svc]').forEach(function(el){ if(svcs.indexOf(el.getAttribute('data-fin-svc')) < 0) el.hidden = true; });
+  if(on && gsaFinUrlOk(f.applyUrl)){
+    q('a[data-fin-apply]').forEach(function(a){ a.href = f.applyUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Apply Now with Snap Finance'; a.setAttribute('data-fin-mode','snap'); });
+  }
+  if(GSA_FIN_PRODUCTS[f.product]) q('[data-fin-product]').forEach(function(el){ el.textContent = GSA_FIN_PRODUCTS[f.product]; });
+  var t;
+  if((t = gsaFinTxt(f.disclosure, 2000))) q('[data-fin-disclosure-extra]').forEach(function(el){ el.textContent = t; el.hidden = false; });
+  if((t = gsaFinTxt(f.bannerText, 120))) q('[data-fin-banner-text]').forEach(function(el){ el.textContent = t; });
+  if((t = gsaFinTxt(f.headline, 120))) q('[data-fin-headline]').forEach(function(el){ el.textContent = t; });
+  if((t = gsaFinTxt(f.promoText, 400))) q('[data-fin-promo]').forEach(function(el){ el.textContent = t; });
+  if(gsaFinUrlOk(f.logoUrl, /(^|\.)(firebasestorage\.googleapis\.com|firebasestorage\.app)$/i)) q('img[data-fin-logo]').forEach(function(im){ im.src = f.logoUrl; });
+}
+function gsaFinTrack(log){
+  var mark = function(){ try{ sessionStorage.setItem('gsa_fin','1'); }catch(e){} };
+  if(document.querySelector('[data-fin-page]')){ mark(); log('fin_view'); }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a');
+    if(!a) return;
+    if(a.hasAttribute('data-fin-apply')){ mark(); log('fin_apply_click', { mode: a.getAttribute('data-fin-mode') || 'contact' }); return; }
+    if(a.hasAttribute('data-fin-learn') || a.hasAttribute('data-fin-nav')){ mark(); log('fin_learn_click'); }
+  }, true);
+  try{ if(new URLSearchParams(location.search).get('topic') === 'financing'){ mark();
+    var m = document.querySelector('form[data-g-form="contact"] textarea[name="message"]') || document.getElementById('cf-message');
+    if(m && !m.value) m.value = 'I\u2019d like to learn about Snap Finance payment options for my repair.';
+  } }catch(e){}
+}
+function gsaSpecialPhoto(s){
+  var t = String((s.title||'')+' '+(s.description||'')).toLowerCase();
+  var m = [[/oil|lube/,'oil-change-drain'],[/brake|rotor|pad/,'brake-caliper-service'],[/smog|emission/,'smog-emissions-inspection'],[/a\/c|\bac\b|air condition|freon|refrigerant/,'ac-system-manifold-gauges'],[/transmission/,'transmission-replacement'],[/diagnos|check engine|scan/,'engine-diagnostics-scan-tool'],[/suspension|shock|strut|steering|alignment/,'suspension-steering-inspection'],[/body|collision|dent|bumper/,'collision-repair-bodywork'],[/paint/,'automotive-paint-refinishing'],[/fleet|van/,'fleet-van-maintenance']];
+  for(var i=0;i<m.length;i++) if(m[i][0].test(t)) return m[i][1];
+  return 'suspension-steering-inspection';
+}
+function gsaViaFinancing(){ try{ return sessionStorage.getItem('gsa_fin') === '1'; }catch(e){ return false; } }
+
 initUI();
 initTracking();
+gsaFinTrack(logEvent);
+getSite().then(gsaApplyFinancing).catch(function(){});
 initGA();
 renderReviews();
 applyPhotos();
