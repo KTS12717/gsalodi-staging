@@ -831,8 +831,8 @@ body.role-staff .owner-only,body.role-staff [onclick^="removeVehicle"],body.role
     <span class="g-fin-chip g-fin-chip-lg"><img class="g-snap-logo" data-fin-logo src="assets/img/snap-finance-logo.png" width="84" height="40" alt="Snap Finance" loading="lazy"></span>
     <span class="g-eyebrow">Payment options</span>
     <h2 class="g-h2" data-fin-headline>Get the repairs you need. Explore flexible payment options.</h2>
-    <p class="g-lead" data-fin-promo>Golden State Automotive Group offers access to payment options through Snap Finance for eligible automotive services. Contact our team to learn more or explore your available payment options.</p>
-    <div class="g-actions"><a class="g-btn g-btn-gold" data-fin-apply href="contact/?topic=financing#contact-form">Ask About Snap Finance</a><a class="g-btn g-btn-navy" href="financing/" data-fin-learn>Learn More</a><a class="g-btn g-btn-ghost" href="contact/">Contact GSA</a></div>
+    <p class="g-lead" data-fin-promo>Golden State Automotive Group offers access to payment options through Snap Finance for eligible automotive services. Get your estimate, and we'll text you Snap Finance's application link for your repair.</p>
+    <div class="g-actions"><a class="g-btn g-btn-gold" data-fin-apply href="estimate/?topic=financing">Ask About Financing</a><a class="g-btn g-btn-navy" href="financing/" data-fin-learn>Learn More</a><a class="g-btn g-btn-ghost" href="contact/">Contact GSA</a></div>
     <p class="g-fin-fine">Payment options are provided by Snap Finance and its affiliates or bank partners, not by Golden State Automotive Group. Not all applicants are approved. Terms and eligibility requirements apply. <a href="financing/#disclosures">See disclosures</a>.</p>
   </div>
 </div></div></section>
@@ -1477,8 +1477,7 @@ body.role-staff .owner-only,body.role-staff [onclick^="removeVehicle"],body.role
               <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fin-enabled"> Show financing promotions on the website</label>
               <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fin-banner"> Show the homepage announcement bar</label>
             </div>
-            <div class="fg"><label class="fl">Snap Finance application link (from your Snap Finance merchant portal)</label>
-              <input class="fi" id="fin-apply" placeholder="https://… snapfinance.com …" oninput="finApplyStatus()"><div id="fin-apply-status" style="font-size:13px;margin-top:6px"></div></div>
+            <p style="font-size:13px;background:#f5f6fa;padding:10px 12px;border-radius:8px">The website does <strong>not</strong> link to Snap Finance. Customers request an estimate, and your team texts them the Snap Finance application from the merchant portal (Text Application). Requests marked "Snap Finance" in Estimates/Appointments came from financing visitors.</p>
             <div class="fg"><label class="fl">Which Snap Finance product does your merchant agreement offer?</label>
               <select class="fi" id="fin-product"><option value="">Not confirmed yet — website says "Ask us"</option><option value="lease">Lease-to-own (Snap RTO LLC)</option><option value="loan">Snap Loan® installment loan</option><option value="ric">Retail installment contract</option><option value="multiple">More than one of these</option></select></div>
             <div class="fg"><label class="fl">Eligible services (financing notices only appear on these service pages)</label><div id="fin-services" style="columns:2;max-width:640px"></div></div>
@@ -3978,6 +3977,7 @@ function renderRequests(col){
 function reqCard(col, r){
   var veh = [r.vehicleYear, r.vehicleMake, r.vehicleModel].filter(Boolean).join(' ');
   var lines = [];
+  if(r.viaFinancing) lines.push('<b style="color:#1a7f37">💳 Snap Finance:</b> customer viewed financing — text them the Snap application with the estimate');
   if(r.company) lines.push('<b>Company:</b> '+esc(r.company));
   if(r.service) lines.push('<b>Service:</b> '+esc(r.service));
   if(veh) lines.push('<b>Vehicle:</b> '+esc(veh));
@@ -4208,39 +4208,31 @@ async function runDataCheck(photosOnly){
 
 // ---------- Financing (Snap Finance) settings ----------
 var FIN_SVCS = window.GSA_FIN_SERVICES || [];
-var FIN_EVENT_LABELS = { fin_view:'Financing page visits', fin_apply_click:'Apply / Ask clicks', fin_learn_click:'"Learn more" clicks' };
+var FIN_EVENT_LABELS = { fin_view:'Financing page visits', fin_apply_click:'"Ask About Financing" clicks', fin_learn_click:'"Learn more" clicks' };
 function finGet(){ return Object.assign({ enabled:true, banner:true, product:'', applyUrl:'', services:[], disclosure:'', bannerText:'', headline:'', promoText:'', logoUrl:'' }, siteContent.financing||{}); }
 function renderFinancingAdmin(){
   var f = finGet(); var $ = function(id){ return document.getElementById(id); };
   if(!$('fin-enabled')) return;
   $('fin-enabled').checked = f.enabled!==false; $('fin-banner').checked = f.banner!==false;
-  $('fin-product').value = f.product||''; $('fin-apply').value = f.applyUrl||'';
+  $('fin-product').value = f.product||'';
   $('fin-banner-text').value = f.bannerText||''; $('fin-headline').value = f.headline||''; $('fin-promo').value = f.promoText||''; $('fin-disclosure').value = f.disclosure||'';
   var sel = (f.services&&f.services.length) ? f.services : FIN_SVCS.map(function(x){return x[0];});
   $('fin-services').innerHTML = FIN_SVCS.map(function(x){ return '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0"><input type="checkbox" value="'+esc(x[0])+'"'+(sel.indexOf(x[0])>=0?' checked':'')+'> '+esc(x[1])+'</label>'; }).join('');
   $('fin-logo-prev').innerHTML = '<img src="'+esc(f.logoUrl||'assets/img/snap-finance-logo.png')+'" alt="Snap Finance logo" style="height:40px;background:#fff;padding:6px;border-radius:8px">' + (f.logoUrl?' <button class="btn btn-secondary btn-sm" onclick="resetFinLogo()">Use the built-in logo</button>':'');
-  finApplyStatus(); loadFinStats();
-}
-function finApplyStatus(){
-  var u = document.getElementById('fin-apply').value.trim(), el = document.getElementById('fin-apply-status');
-  if(!u){ el.innerHTML = '⚠️ Not set. Customers see an <strong>Ask About Snap Finance</strong> button that opens your contact form.'; return; }
-  el.innerHTML = gsaFinUrlOk(u) ? '✅ Customers will see <strong>Apply Now with Snap Finance</strong>, which opens this Snap Finance page.' : '❌ This must be an https:// link on snapfinance.com from your Snap Finance merchant portal. It will not be used.';
+  loadFinStats();
 }
 async function saveFinancing(){
   var $ = function(id){ return document.getElementById(id); };
-  var u = $('fin-apply').value.trim();
-  if(u && !gsaFinUrlOk(u)){ toast('The application link must be an https:// link on snapfinance.com','e'); return; }
   var svcs = [].slice.call(document.querySelectorAll('#fin-services input:checked')).map(function(i){return i.value;});
   if(!svcs.length){ toast('Select at least one eligible service, or turn financing promotions off','e'); return; }
   var f = finGet();
-  f.enabled = $('fin-enabled').checked; f.banner = $('fin-banner').checked; f.product = $('fin-product').value; f.applyUrl = u; f.services = svcs;
+  f.enabled = $('fin-enabled').checked; f.banner = $('fin-banner').checked; f.product = $('fin-product').value; f.applyUrl = ''; f.services = svcs;
   f.bannerText = $('fin-banner-text').value.trim().slice(0,120); f.headline = $('fin-headline').value.trim().slice(0,120);
   f.promoText = $('fin-promo').value.trim().slice(0,400); f.disclosure = $('fin-disclosure').value.trim().slice(0,2000);
   f.updatedAt = new Date().toISOString(); f.updatedBy = adminUser.name;
   var prev = siteContent.financing; siteContent.financing = f;
-  try{ await waitForFirebase(); await window._fs.setDoc(window._fs.doc(window.db,'site','content'), siteContent); audit('Financing settings saved', (f.enabled?'on':'off')+(f.applyUrl?' · apply link set':' · no apply link')); toast('Financing settings saved','s'); try{ gsaApplyFinancing(siteContent); }catch(e){} }
+  try{ await waitForFirebase(); await window._fs.setDoc(window._fs.doc(window.db,'site','content'), siteContent); audit('Financing settings saved', (f.enabled?'on':'off')); toast('Financing settings saved','s'); try{ gsaApplyFinancing(siteContent); }catch(e){} }
   catch(e){ siteContent.financing = prev; toast('Save failed: '+(e.message||e),'e'); }
-  finApplyStatus();
 }
 async function uploadFinLogo(){
   var fi = document.getElementById('fin-logo-file'); var f = fi.files[0];
@@ -4270,7 +4262,6 @@ async function loadFinStats(){
     box.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:10px">'
       + Object.keys(FIN_EVENT_LABELS).map(function(k){ return tile(counts[k], FIN_EVENT_LABELS[k]); }).join('')
       + Object.keys(leads).map(function(k){ return tile(leads[k], k+' from visitors who viewed financing'); }).join('') + '</div>'
-      + '<p style="font-size:13px;margin:12px 0 4px"><strong>Apply clicks:</strong> '+applyMode.snap+' went to Snap Finance · '+applyMode.contact+' went to your contact form</p>'
       + '<p style="font-size:13px;margin:4px 0"><strong>Where financing page visitors came from:</strong> '+(Object.keys(src).length? Object.keys(src).sort(function(a,b){return src[b]-src[a];}).map(function(k){return esc(k)+' '+src[k];}).join(' · ') : 'no visits yet')+'</p>'
       + '<p style="font-size:12px;color:var(--gray);margin-top:8px">These are website counts only. Snap Finance applications and approvals happen on Snap Finance\'s system — check your Snap Finance merchant portal for those.</p>';
   }catch(e){ box.innerHTML = '<p style="font-size:13px;color:#b42318">Could not load counts: '+esc(e.message||e)+'</p>'; }

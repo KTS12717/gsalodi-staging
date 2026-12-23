@@ -411,9 +411,6 @@ function gsaApplyFinancing(sc){
   if(on && f.banner === false) q('[data-fin-banner]').forEach(function(el){ el.hidden = true; });
   var svcs = Array.isArray(f.services) && f.services.length ? f.services : null;
   if(svcs) q('[data-fin-svc]').forEach(function(el){ if(svcs.indexOf(el.getAttribute('data-fin-svc')) < 0) el.hidden = true; });
-  if(on && gsaFinUrlOk(f.applyUrl)){
-    q('a[data-fin-apply]').forEach(function(a){ a.href = f.applyUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Apply Now with Snap Finance'; a.setAttribute('data-fin-mode','snap'); });
-  }
   if(GSA_FIN_PRODUCTS[f.product]) q('[data-fin-product]').forEach(function(el){ el.textContent = GSA_FIN_PRODUCTS[f.product]; });
   var t;
   if((t = gsaFinTxt(f.disclosure, 2000))) q('[data-fin-disclosure-extra]').forEach(function(el){ el.textContent = t; el.hidden = false; });
@@ -432,17 +429,17 @@ function gsaFinTrack(log){
     if(a.hasAttribute('data-fin-learn') || a.hasAttribute('data-fin-nav')){ mark(); log('fin_learn_click'); }
   }, true);
   try{ if(new URLSearchParams(location.search).get('topic') === 'financing'){ mark();
-    var m = document.querySelector('form[data-g-form="contact"] textarea[name="message"]') || document.getElementById('cf-message');
-    if(m && !m.value) m.value = 'I\u2019d like to learn about Snap Finance payment options for my repair.';
+    var m = document.querySelector('form[data-g-form] textarea[name="concerns"]') || document.querySelector('form[data-g-form="contact"] textarea[name="message"]') || document.getElementById('cf-message');
+    if(m && !m.value) m.value = 'I\u2019d like to use Snap Finance for this repair. Please text me the application link with my estimate.';
   } }catch(e){}
 }
+function gsaViaFinancing(){ try{ return sessionStorage.getItem('gsa_fin') === '1'; }catch(e){ return false; } }
 function gsaSpecialPhoto(s){
   var t = String((s.title||'')+' '+(s.description||'')).toLowerCase();
   var m = [[/oil|lube/,'oil-change-drain'],[/brake|rotor|pad/,'brake-caliper-service'],[/smog|emission/,'smog-emissions-inspection'],[/a\/c|\bac\b|air condition|freon|refrigerant/,'ac-system-manifold-gauges'],[/transmission/,'transmission-replacement'],[/diagnos|check engine|scan/,'engine-diagnostics-scan-tool'],[/suspension|shock|strut|steering|alignment/,'suspension-steering-inspection'],[/body|collision|dent|bumper/,'collision-repair-bodywork'],[/paint/,'automotive-paint-refinishing'],[/fleet|van/,'fleet-van-maintenance']];
   for(var i=0;i<m.length;i++) if(m[i][0].test(t)) return m[i][1];
   return 'suspension-steering-inspection';
 }
-function gsaViaFinancing(){ try{ return sessionStorage.getItem('gsa_fin') === '1'; }catch(e){ return false; } }
 
 initUI();
 initTracking();
