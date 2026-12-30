@@ -57,7 +57,12 @@ function firstTouch(){
   } catch(_){ return { source:'Unknown' }; }
 }
 const SRC = firstTouch();
+// Google Analytics property registered to this site's Firebase project. Admin can override or remove it.
+const GA4_DEFAULT = 'G-8RZF66NE66';
+const gaQueue = [];
+function gaEvent(name, params){ if(window.gtag) window.gtag('event', name, params||{}); else if(gaQueue.length<20) gaQueue.push([name, params||{}]); }
 async function logEvent(type, extra){
+  if(type!=='visit') gaEvent(type, extra);
   try{
     const id = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
     await setDoc(doc(db,'events',id), { id, type, at:new Date().toISOString(), page: location.pathname.slice(0,120), source: SRC.source||'Unknown', host: (SRC.host||'').slice(0,80), ...(extra||{}) });
@@ -68,10 +73,11 @@ function initTracking(){
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="tel:"]'); if(a) logEvent('call_click'); const d = e.target.closest('a[href*="google.com/maps/dir"]'); if(d) logEvent('directions_click'); }, true);
 }
 async function initGA(){
-  const sc = await getSite(); const id = (sc.ga4Id||'').trim();
+  const sc = await getSite(); const id = String(sc.ga4Id===undefined ? GA4_DEFAULT : sc.ga4Id||'').trim();   // removing the ID in Admin turns Analytics off
   if(!/^G-[A-Z0-9]{4,}$/.test(id)) return;
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id='+id; document.head.appendChild(s);
   window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', id);
+  gaQueue.splice(0).forEach(e => window.gtag('event', e[0], e[1]));
 }
 
 // ---------- Site content (owner photos) ----------
@@ -216,13 +222,15 @@ function validate(form, kind){
 }
 
 function collect(form){
-  const data = {};
+  const data = {}, extra = [];      // [data-merge] fields are written into the message, so staff see them with every inquiry
   $$('input,select,textarea', form).forEach(el => {
     if(!el.name || el.name==='website' || el.type==='file') return;
+    if(el.dataset.merge){ const x = String(el.value).trim().slice(0,300); if(x) extra.push(el.dataset.merge+': '+x); return; }
     if(el.type==='checkbox'){ if(el.name==='services'){ (data.services ||= []); if(el.checked) data.services.push(el.value); } else data[el.name] = el.checked; return; }
     if(el.type==='radio'){ if(el.checked) data[el.name] = el.value; return; }
     data[el.name] = String(el.value).trim().slice(0, 4000);
   });
+  if(extra.length) data.message = [...extra, data.message].filter(Boolean).join('\n').slice(0, 4000);
   return data;
 }
 
@@ -330,17 +338,20 @@ function initForm(form){
         userAgent: navigator.userAgent.slice(0,300),
       };
       await setDoc(doc(db, cfg.col, id), rec);
+      gaEvent(form.dataset.event || kind + '_request', { service: String(rec.service||'').slice(0,100), page: location.pathname });   // no personal details
       // Staff notification (delivered only if the Firebase "Trigger Email" extension is installed).
       try{
         await setDoc(doc(db,'mail',id), { to:[SHOP_EMAIL], message:{
-          subject: `${cfg.label} ${ref} — ${rec.name}`,
-          text: `${cfg.label} ${ref}\n\nName: ${rec.name}\nPhone: ${fmtPhone(rec.phone)}\nEmail: ${rec.email||'—'}\n`
+          subject: `${form.dataset.label || cfg.label} ${ref} — ${rec.name}`,
+          text: `${form.dataset.label || cfg.label} ${ref}\n\nName: ${rec.name}\nPhone: ${fmtPhone(rec.phone)}\nEmail: ${rec.email||'—'}\n`
             + (rec.service?`Service: ${rec.service}\n`:'') + (rec.preferredDate?`Preferred: ${rec.preferredDate} ${rec.preferredTime||''}\n`:'')
             + (rec.vehicleYear?`Vehicle: ${rec.vehicleYear} ${rec.vehicleMake||''} ${rec.vehicleModel||''}\n`:'')
-            + (rec.company?`Company: ${rec.company}\n`:'') + `SMS opt-in: ${rec.smsConsent?'YES':'NO'}\n\nOpen the website Admin to view and respond.` } });
+            + (rec.company?`Company: ${rec.company}\n`:'') + (form.dataset.label&&rec.message?`${rec.message}\n`:'') + `SMS opt-in: ${rec.smsConsent?'YES':'NO'}\n\nOpen the website Admin to view and respond.` } });
       } catch(_){ /* notification is optional; the request itself is saved */ }
       try{ localStorage.setItem(dupKey, JSON.stringify({t:Date.now(), ref})); } catch(_){}
+      const keep = form.elements.vehicle?.readOnly ? form.elements.vehicle.value : '';
       form.reset();
+      if(keep) form.elements.vehicle.value = keep;
       $$('[data-g-previews]', form).forEach(p=>p.innerHTML='');
       if(t) t.innerHTML = '<option value="">Select a date first</option>';
       const msg = {
@@ -449,4 +460,5 @@ initGA();
 renderReviews();
 applyPhotos();
 renderSpecials();
+if($('[data-g-vehicles],[data-g-vehicle]')) import('./vehicles.js?v=20261229a').then(m => m.initVehicles({ esc, logEvent, load: async()=> (await getDocs(collection(db,'vehicles'))).docs.map(d=>d.data()) })).catch(e=>console.warn('vehicles', e));
 $$('form[data-g-form]').forEach(initForm);

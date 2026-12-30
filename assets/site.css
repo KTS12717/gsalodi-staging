@@ -1,3 +1,4 @@
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:optional;src:url(fonts/inter-latin.woff2) format('woff2')}
 /* ==========================================================
    Golden State Automotive Group — Design System
    Shared by every public page. All public classes use the
@@ -187,7 +188,7 @@ html.g-lock,html.g-lock body{overflow:hidden}
 .g-page-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(900px 420px at 90% 0%,rgba(245,189,31,.09),transparent 60%)}
 .g-page-hero .g-h1{font-size:clamp(34px,4.6vw,54px);color:#fff}
 .g-crumbs{font-size:13px;color:rgba(255,255,255,.6);margin-bottom:18px}
-.g-crumbs a{color:rgba(255,255,255,.8);text-decoration:none}
+.g-crumbs a{color:rgba(255,255,255,.8);text-decoration:underline;text-underline-offset:3px}
 .g-crumbs a:hover{text-decoration:underline}
 @media (max-width:760px){.g-hero-in{padding:80px 0 76px}.g-hero::before{background:linear-gradient(180deg,rgba(10,17,40,.80),rgba(10,17,40,.92))}}
 
@@ -365,7 +366,7 @@ a.g-card:hover{transform:translateY(-3px);box-shadow:var(--g-shadow-lg);border-c
 .g-footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1.2fr;gap:36px;margin-bottom:48px}
 .g-footer-brand img{width:72px;height:72px;margin-bottom:16px}
 .g-footer-brand p{max-width:280px;line-height:1.7;margin:0 0 18px}
-.g-footer h4{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#fff;margin:0 0 16px}
+.g-footer h3{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#fff;margin:0 0 16px}
 .g-footer ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .g-footer a{color:rgba(255,255,255,.7);text-decoration:none}
 .g-footer a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -375,7 +376,7 @@ a.g-card:hover{transform:translateY(-3px);box-shadow:var(--g-shadow-lg);border-c
 .g-social svg{width:17px;height:17px;fill:#fff}
 .g-footer-bottom{border-top:1px solid rgba(255,255,255,.1);padding-top:24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:rgba(255,255,255,.5)}
 .g-footer-bottom nav{display:flex;gap:20px;flex-wrap:wrap}
-.g-footer-admin{background:none;border:0;color:rgba(255,255,255,.35);font:inherit;font-size:12px;cursor:pointer;padding:0}
+.g-footer-admin{background:none;border:0;color:rgba(255,255,255,.6);font:inherit;font-size:12px;cursor:pointer;padding:0}
 .g-footer-admin:hover{color:rgba(255,255,255,.7)}
 @media (max-width:1000px){.g-footer-grid{grid-template-columns:1fr 1fr}.g-footer-brand{grid-column:1/-1}}
 @media (max-width:520px){.g-footer-grid{grid-template-columns:1fr}}
@@ -459,3 +460,45 @@ a.g-card:hover{transform:translateY(-3px);box-shadow:var(--g-shadow-lg);border-c
 .g-fin-bar-note{color:rgba(255,255,255,.66);font-size:12.5px;margin-top:3px!important}
 @media(max-width:640px){.g-fin-bar-in{gap:14px;justify-content:flex-start;padding-top:12px;padding-bottom:12px}.g-fin-bar-logo{padding:6px 10px;border-radius:10px}.g-fin-bar-logo img{height:34px}.g-fin-bar-title{font-size:15px}.g-fin-bar-ask{font-size:14px}.g-fin-bar-note{font-size:12px}}
 @media(max-width:360px){.g-fin-bar-logo img{height:28px}}
+
+/* ---------- Vehicle search and vehicle page ---------- */
+a.g-vcard{text-decoration:none}
+.g-vcard-vin{font-size:12px;color:var(--g-muted);margin-top:6px;overflow-wrap:anywhere}
+.g-vcard-more{margin-top:auto;padding-top:14px;font-size:14px}
+.g-vbadges{z-index:2}
+.g-vfilters[hidden]{display:none}
+.g-vfilters .g-field{margin:0}
+.g-vbar{display:flex;align-items:center;gap:16px;min-height:38px;margin-bottom:16px}
+.g-vbar p{margin:0;color:var(--g-muted);font-size:15px}
+.g-vd-top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:40px;align-items:start}
+.g-vd-gal{position:relative;border-radius:var(--g-r-lg);overflow:hidden;background:var(--g-navy)}
+.g-vd-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.g-vd-track::-webkit-scrollbar{display:none}
+.g-vd-slide{flex:0 0 100%;aspect-ratio:4/3;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
+.g-vd-slide img,.g-vd-slide video,.g-vd-slide iframe{width:100%;height:100%;object-fit:contain;border:0;display:block}
+.g-vd-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--g-navy);font-size:26px;line-height:1;cursor:pointer}
+.g-vd-prev{left:12px}.g-vd-next{right:12px}
+.g-vd-count{position:absolute;right:12px;top:12px;background:rgba(16,29,64,.8);color:#fff;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px}
+.g-vd-buy .g-h2{font-size:clamp(26px,3vw,34px);margin:0 0 10px}
+.g-vd-price{font-size:34px;font-weight:700;letter-spacing:-.02em;color:var(--g-navy);margin:0}
+.g-vd-miles{color:var(--g-muted);margin:0 0 20px}
+.g-vd-cta{display:grid;gap:10px;margin-bottom:18px}
+.g-vd-buy .g-disclaimer{margin-top:14px}
+.g-vd-info{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:48px}
+.g-vd-info .g-table th{text-transform:none;letter-spacing:0;font-size:15px;font-weight:500}
+.g-vd-info .g-table td{overflow-wrap:anywhere}
+.g-vd-feats,.g-vd-recs{padding-left:20px;line-height:1.7}
+.g-vd-feats{columns:2}
+@media (max-width:900px){.g-vd-top,.g-vd-info{grid-template-columns:minmax(0,1fr);gap:28px}.g-vd-feats{columns:1}}
+
+/* ---------- Home: three customer paths ---------- */
+.g-paths .g-card{display:flex;flex-direction:column}
+.g-paths .g-card p{flex:1}
+.g-paths .g-btn{width:100%}
+.g-paths .g-link{margin:14px auto 0;min-height:24px}
+@media (min-width:641px) and (max-width:980px){.g-paths.g-grid-3{grid-template-columns:1fr}}
+.g-crumbs-dark,.g-crumbs-dark a{color:var(--g-muted)}
+.g-hero-slim{padding:44px 0 40px}
+.g-vd-play{position:relative;width:100%;height:100%;padding:0;border:0;background:var(--g-navy);cursor:pointer}
+.g-vd-play span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--g-gold);color:var(--g-navy);font:600 16px/1 var(--g-font);padding:16px 24px;border-radius:999px;white-space:nowrap}
+.g-btn[hidden]{display:none}
