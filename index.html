@@ -3031,7 +3031,10 @@ function getSoldDaysRemaining(v){
 }
 
 // Auto-remove sold vehicles that are past the 14-day window.
-// Runs on initial load and at intervals while the page is open.
+// Everyone stops seeing them; only a signed-in email admin deletes them from the database
+// (the database rules refuse deletion by visitors and by the old "admin" login).
+// Runs on initial load, at intervals while the page is open, and after sign-in.
+let soldAwaitingDelete = [];
 async function cleanupSoldVehicles(){
   const now = Date.now();
   const expired = vehicles.filter(v => {
@@ -3039,16 +3042,23 @@ async function cleanupSoldVehicles(){
     const soldMs = new Date(v.soldDate).getTime();
     return (now - soldMs) > (SOLD_DAYS_VISIBLE * 24 * 60 * 60 * 1000);
   });
-  if(!expired.length) return;
-  console.log(`Auto-removing ${expired.length} sold vehicle(s) past ${SOLD_DAYS_VISIBLE}-day window`);
-  for(const v of expired){
+  if(expired.length){
+    expired.forEach(v => { if(!soldAwaitingDelete.some(x => x.id === v.id)) soldAwaitingDelete.push(v); });
+    vehicles = vehicles.filter(v => !expired.includes(v));
+    try { renderCarsPage(); } catch{}
+    try { if(adminLoggedIn) renderAdminDash(); } catch{}
+  }
+  if(!(adminLoggedIn && adminUser.method === 'firebase' && !adminUser.pending)) return;
+  const due = soldAwaitingDelete.splice(0);
+  if(!due.length) return;
+  console.log(`Auto-removing ${due.length} sold vehicle(s) past ${SOLD_DAYS_VISIBLE}-day window`);
+  for(const v of due){
     try {
       await deleteV(v.id);
     } catch(e){ console.warn('Auto-cleanup delete failed for', v.id, e); }
   }
-  vehicles = vehicles.filter(v => !expired.includes(v));
   try { renderCarsPage(); } catch{}
-  try { if(adminLoggedIn) renderAdminDash(); } catch{}
+  try { renderAdminDash(); } catch{}
 }
 
 // Mark a vehicle as sold (sets status + soldDate)
@@ -4002,6 +4012,7 @@ async function adminLogin(){
   loadSocCreds(); loadGoogleCredsToForm(); renderAdminDash(); renderSiteMediaPreviews();
   migrateGoogleCreds(); subscribeRequests(); renderAdminSpecials(); renderSectionPhotos();
   audit('Signed in', adminUser.method);
+  cleanupSoldVehicles();   // delete long-sold cars now that an admin is signed in
 }
 async function adminLogout(){
   try{ audit('Signed out',''); }catch(e){}
