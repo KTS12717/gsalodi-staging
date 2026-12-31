@@ -1,0 +1,68 @@
+/* Homepage polish. Loaded only by index.html; delete the two tags there to undo it.
+   Everything is scoped to .g-home. No third-party code. */
+
+/* Content is visible by default. It is only hidden while premium.js is running and about to reveal it. */
+.g-home .g-reveal{opacity:1;transform:none}
+.g-home .g-reveal.g-wait{opacity:0;transform:translateY(16px)}
+
+/* ---------- Hero: soft studio lighting (CSS only) ---------- */
+.g-home .g-hero{background:linear-gradient(160deg,#0B1331 0%,var(--g-navy) 55%,#0A1129 100%)}
+.g-home .g-hero.g-no-photo::after{content:"";position:absolute;z-index:-1;top:-30%;right:-15%;width:75%;height:120%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(245,189,31,.20),rgba(120,148,255,.10) 55%,transparent);
+  animation:gsa-drift 14s ease-in-out infinite alternate}
+.g-home .g-hero-in{padding:96px 0 92px;max-width:780px}
+.g-home .g-hero .g-h1{font-size:clamp(36px,4.6vw,60px);letter-spacing:-.04em}
+/* Movement only, never opacity, so the headline paints immediately */
+.g-home .g-hero-in>*{animation:gsa-rise .8s cubic-bezier(.2,.7,.2,1) backwards}
+.g-home .g-hero-in>:nth-child(3){animation-delay:.06s}
+.g-home .g-hero-in>:nth-child(n+4){animation-delay:.12s}
+@keyframes gsa-rise{from{transform:translateY(14px)}}
+@keyframes gsa-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-6%,5%,0)}}
+@media (max-width:760px){.g-home .g-hero-in{padding:72px 0 68px}.g-home .g-hero .g-actions .g-btn{width:100%}}
+
+/* ---------- Two divisions ---------- */
+.g-divisions{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.g-division{position:relative;display:flex;flex-direction:column;border-radius:28px;padding:40px;overflow:hidden;border:1px solid var(--g-line);background:linear-gradient(180deg,#fff,var(--g-soft-2))}
+.g-division-dark{background:linear-gradient(150deg,var(--g-navy-2),#0A1129);border-color:transparent;color:#fff}
+.g-division h3{font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.025em;margin:0 0 10px;color:var(--g-navy)}
+.g-division p{color:var(--g-muted);margin:0 0 22px}
+.g-division-dark h3{color:#fff}
+.g-division-dark p{color:rgba(255,255,255,.75)}
+.g-division ul{list-style:none;margin:0 0 26px;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+.g-division li{border-top:1px solid var(--g-line)}
+.g-division-dark li{border-color:rgba(255,255,255,.12)}
+.g-division li a{display:flex;align-items:center;min-height:46px;font-size:15px;font-weight:500;text-decoration:none}
+.g-division li a:hover{text-decoration:underline;text-underline-offset:3px}
+.g-division .g-actions{margin-top:auto}
+.g-division .g-division-fine{font-size:13px;margin:18px 0 0}
+.g-division-fine a{text-decoration:underline;text-underline-offset:3px}
+.g-fleet-line{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:24px;padding:24px 28px;border-radius:20px;background:var(--g-soft)}
+.g-fleet-line p{margin:0;color:var(--g-ink-2);max-width:620px}
+@media (max-width:900px){.g-divisions{grid-template-columns:1fr}}
+@media (max-width:520px){.g-division{padding:28px 22px;border-radius:22px}.g-division ul{grid-template-columns:1fr}.g-division .g-actions .g-btn,.g-fleet-line .g-btn{width:100%}}
+
+/* ---------- Vehicle cards ---------- */
+.g-home .g-vcard{border-radius:22px}
+.g-home .g-vcard-price{font-size:24px}
+.g-testdrive{margin:28px 0 0;color:var(--g-muted);font-size:15px}
+.g-testdrive a{font-weight:600;color:var(--g-navy)}
+
+/* ---------- Highlight that follows a mouse (not used on touch screens) ---------- */
+@media (hover:hover) and (pointer:fine){
+  .g-home :is(.g-division,.g-card,.g-scard,.g-vcard){position:relative}
+  .g-home :is(.g-division,.g-card,.g-scard,.g-vcard)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(245,189,31,.13),transparent 70%)}
+  .g-home :is(.g-division,.g-card,.g-scard,.g-vcard):hover::after{opacity:1}
+}
+
+@media (prefers-reduced-motion:reduce){.g-home .g-reveal.g-wait{opacity:1;transform:none}}
+
+/* Phones: buttons come before the long description, so both businesses are one tap from the first screen */
+.g-home .g-hero-call{min-height:44px}
+.g-home .g-fleet-line .g-link{min-height:44px}
+@media (max-width:760px){
+  .g-home .g-hero-in{display:flex;flex-direction:column;padding:36px 0 52px}
+  .g-home .g-hero .g-eyebrow{letter-spacing:.08em;font-size:11px}
+  .g-home .g-hero .g-lead{order:1;margin:20px 0 0}
+  .g-home .g-hero-call{margin-top:8px}
+}

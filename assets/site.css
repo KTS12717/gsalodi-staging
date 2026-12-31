@@ -383,7 +383,8 @@ a.g-card:hover{transform:translateY(-3px);box-shadow:var(--g-shadow-lg);border-c
 
 /* ---------- Service page ---------- */
 .g-svc-layout{display:grid;grid-template-columns:1fr 340px;gap:56px;align-items:start}
-.g-svc-side{position:sticky;top:calc(var(--g-nav-h) + 24px);display:grid;gap:16px}
+.g-svc-side>*{min-width:0}
+.g-svc-side{grid-template-columns:minmax(0,1fr);position:sticky;top:calc(var(--g-nav-h) + 24px);display:grid;gap:16px}
 .g-side-card{background:var(--g-soft);border-radius:var(--g-r-lg);padding:26px}
 .g-side-card h3{font-size:17px}
 .g-side-card p{font-size:14px;color:var(--g-muted);margin:0 0 16px}
@@ -398,7 +399,7 @@ a.g-card:hover{transform:translateY(-3px);box-shadow:var(--g-shadow-lg);border-c
 .g-related svg{width:16px;height:16px;flex-shrink:0}
 .g-svc-media{border-radius:var(--g-r-lg);overflow:hidden;aspect-ratio:16/8;background:var(--g-navy);position:relative;margin-bottom:40px}
 .g-svc-media img{width:100%;height:100%;object-fit:cover}
-@media (max-width:980px){.g-svc-layout{grid-template-columns:1fr}.g-svc-side{position:static}}
+@media (max-width:980px){.g-svc-layout{grid-template-columns:minmax(0,1fr)}.g-svc-side{position:static}}
 
 /* ---------- Motion ---------- */
 .g-reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
@@ -502,3 +503,14 @@ a.g-vcard{text-decoration:none}
 .g-vd-play{position:relative;width:100%;height:100%;padding:0;border:0;background:var(--g-navy);cursor:pointer}
 .g-vd-play span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--g-gold);color:var(--g-navy);font:600 16px/1 var(--g-font);padding:16px 24px;border-radius:999px;white-space:nowrap}
 .g-btn[hidden]{display:none}
+
+/* ---------- Cookie choice, focus ---------- */
+.g-cookie{position:fixed;left:16px;bottom:16px;z-index:350;max-width:430px;background:#fff;color:var(--g-ink-2);border:1px solid var(--g-line);border-radius:16px;box-shadow:0 12px 40px rgba(11,20,48,.28);padding:18px}
+.g-cookie p{margin:0 0 12px;font-size:14px;line-height:1.55}
+.g-cookie a{color:var(--g-navy);font-weight:600}
+.g-cookie div{display:flex;gap:10px}
+.g-cookie .g-btn{flex:1;min-height:44px}
+@media (max-width:860px){.g-cookie{left:10px;right:10px;max-width:none;bottom:calc(80px + env(safe-area-inset-bottom));padding:14px}}
+/* gold ring for dark areas, navy around it for light areas */
+:where(.g-body) :focus-visible{box-shadow:0 0 0 7px var(--g-navy)}
+.g-field input:focus,.g-field select:focus,.g-field textarea:focus{box-shadow:0 0 0 3px rgba(16,29,64,.5)}

@@ -20,7 +20,10 @@ const storage = getStorage(app);
 
 const SHOP_EMAIL = 'goldenstate1auto@gmail.com';
 const SHOP_PHONE = '(209) 251-7597';
-export const SMS_CONSENT_TEXT = 'By checking this box, I consent to receive SMS messages from Golden State Automotive Group LLC related to Customer care and Marketing at the phone number provided above. The SMS frequency may vary. Data rates may apply. For assistance, reply HELP. Reply STOP to opt out of receiving text messages. Please review our Privacy Policy and Terms & Conditions.';
+export const SMS_CONSENT_TEXT = 'By checking this box, I consent to receive SMS messages from Golden State Automotive Group LLC related to Customer care and Marketing at the phone number provided above. The SMS frequency may vary. Message and data rates may apply. For assistance, reply HELP. Reply STOP to opt out of receiving text messages. Please review our Privacy Policy and Terms & Conditions.';
+
+// Cookie choice (assets/consent.js). Without it, Analytics stays off.
+const consent = window.gsaConsent || { declined:()=>false, whenAccepted:()=>{} };
 
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
@@ -52,7 +55,7 @@ function firstTouch(){
     if(host === location.hostname) host = '';
     const utm = new URLSearchParams(location.search).get('utm_source') || '';
     v = { host, utm, source: classifyRef(host, utm), landing: location.pathname, at: new Date().toISOString(), isNew: true };
-    sessionStorage.setItem('gsa_src', JSON.stringify({...v, isNew:false}));
+    if(!consent.declined()) sessionStorage.setItem('gsa_src', JSON.stringify({...v, isNew:false}));
     return v;
   } catch(_){ return { source:'Unknown' }; }
 }
@@ -62,6 +65,7 @@ const GA4_DEFAULT = 'G-8RZF66NE66';
 const gaQueue = [];
 function gaEvent(name, params){ if(window.gtag) window.gtag('event', name, params||{}); else if(gaQueue.length<20) gaQueue.push([name, params||{}]); }
 async function logEvent(type, extra){
+  if(consent.declined()) return;
   if(type!=='visit') gaEvent(type, extra);
   try{
     const id = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
@@ -175,13 +179,17 @@ function fillTimes(dateInput, timeSel){
   }
 }
 
+async function scramble(t){ try{ return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(_){ return String(Math.random()); } }
+// Earlier versions kept the phone number and message in these keys. Remove them.
+try{ Object.keys(localStorage).filter(k=>k.startsWith('gsa_dup_') && !/^gsa_dup_[0-9a-f]{64}$/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(_){}
+
 function setErr(field, msg){
   const wrap = field.closest('.g-field') || field.closest('fieldset');
   if(!wrap) return;
   wrap.classList.toggle('g-invalid', !!msg);
   let e = wrap.querySelector('.g-field-err');
-  if(msg){ if(!e){ e=document.createElement('div'); e.className='g-field-err'; wrap.appendChild(e);} e.textContent = msg; field.setAttribute('aria-invalid','true'); }
-  else field.removeAttribute('aria-invalid');
+  if(msg){ if(!e){ e=document.createElement('div'); e.className='g-field-err'; wrap.appendChild(e);} e.textContent = msg; e.id = (field.id||field.name)+'-err'; field.setAttribute('aria-invalid','true'); field.setAttribute('aria-describedby', e.id); }
+  else { field.removeAttribute('aria-invalid'); field.removeAttribute('aria-describedby'); }
 }
 
 function validate(form, kind){
@@ -300,7 +308,7 @@ function initForm(form){
 
     const data = collect(form);
     data.phone = digits(data.phone);
-    const dupKey = 'gsa_dup_'+kind+'_'+data.phone+'_'+(data.preferredDate||'')+'_'+(data.service||data.company||'')+'_'+String(data.message||data.concerns||'').slice(0,300);
+    const dupKey = 'gsa_dup_'+await scramble([kind, data.phone, data.preferredDate, data.service||data.company, String(data.message||data.concerns||'').slice(0,300)].join('|'));   // one-way code: no customer details are kept in the browser
     try{
       const prev = JSON.parse(localStorage.getItem(dupKey)||'null');
       if(prev && Date.now()-prev.t < 30*60*1000){
@@ -456,7 +464,7 @@ initUI();
 initTracking();
 gsaFinTrack(logEvent);
 getSite().then(gsaApplyFinancing).catch(function(){});
-initGA();
+consent.whenAccepted(initGA);
 renderReviews();
 applyPhotos();
 renderSpecials();
