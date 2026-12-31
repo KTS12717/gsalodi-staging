@@ -66,3 +66,6 @@
   .g-home .g-hero .g-lead{order:1;margin:20px 0 0}
   .g-home .g-hero-call{margin-top:8px}
 }
+
+/* The site-wide reduced-motion rule does not reach ::after, so stop the hero glow here */
+@media (prefers-reduced-motion:reduce){.g-home .g-hero.g-no-photo::after{animation:none}}
